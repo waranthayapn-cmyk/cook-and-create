@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Cook & Create </title>
 <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -854,6 +854,11 @@ body.pg-open .kcookui{z-index:90;top:calc(58px + env(safe-area-inset-top,0px))}
 #unl .unm{margin:6px 0;font-size:.82rem}
 #unl .unb{display:flex;gap:8px;justify-content:center;margin-top:8px}
 #unl .btn[disabled]{opacity:.45}
+/* ล็อกไม่ให้ซูมด้วยนิ้ว (pinch / ดับเบิลแตะ) */
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.mic{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:5px 14px;border:1px solid rgba(58,58,74,.35);border-radius:999px;background:rgba(255,255,255,.7);font:inherit;font-size:.9rem;cursor:pointer}
+.mic.on{background:#ffe3e3;border-color:#d44;color:#a11;animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 5px rgba(221,68,68,.2)}}
 </style>
 </head>
 <body>
@@ -2118,14 +2123,46 @@ function createHtml(){
   const chips=CATS.map(([k,t])=>`<div class="note">${t}</div><div class="cgrid">${ITEMS.filter(i=>i[2]===k).map(i=>`<button type="button" class="cc${f.need.includes(i[0])?" on":""}" data-cing="${i[0]}" aria-pressed="${f.need.includes(i[0])}">${ic(i[0])}<span>${i[1]}</span></button>`).join("")}</div>`).join("");
   return`<div class="cform"><p class="note">คิดสูตรแปลกใหม่ของคุณเอง เลือกวัตถุดิบ 2-8 อย่าง ตั้งราคาขายเป็นเหรียญ (0 = แจกฟรี) คนอื่นซื้อแล้วจะทำเมนูนี้ได้ และคุณรับเหรียญจากยอดขาย</p>
 <label>ชื่อเมนู<input id="cfn" maxlength="40" value="${esc(f.n)}" placeholder="เช่น ข้าวผัดมะนาวปลาหมึก" autocomplete="off"></label>
+<button type="button" class="mic" data-mic="cfn" aria-pressed="false">🎤 พิมพ์ด้วยเสียง</button>
 <label>คำอธิบายสั้นๆ<textarea id="cfd" maxlength="120" rows="2">${esc(f.d)}</textarea></label>
+<button type="button" class="mic" data-mic="cfd" aria-pressed="false">🎤 พิมพ์ด้วยเสียง</button>
 <div><b>วัตถุดิบ</b> <span class="note" id="cfcnt">${f.need.length}/8</span>${chips}</div>
 <label>วิธีปรุง<select id="cfh">${Object.entries(HOWS).map(([k,t])=>`<option value="${k}"${f.how===k?" selected":""}>${t}</option>`).join("")}</select></label>
 <label>ขั้นตอน (บรรทัดละ 1 ขั้น สูงสุด 6 ขั้น)<textarea id="cfs" rows="5" maxlength="520">${esc(f.s)}</textarea></label>
+<button type="button" class="mic" data-mic="cfs" aria-pressed="false">🎤 พิมพ์ด้วยเสียง</button><span class="note">พูดจบแต่ละประโยค ระบบจะขึ้นบรรทัดใหม่ให้เป็นขั้นตอนถัดไป</span>
+<p class="note" id="micst" role="status" aria-live="polite"></p>
 <label>ราคาขาย (เหรียญ 0-30)<input id="cfp" type="number" min="0" max="30" value="${esc(f.price)}"></label>
 <p class="note" id="cferr" role="alert"></p>
 <button class="btn" id="cfpub">เผยแพร่สูตร</button></div>`;
 }
+
+/* ===== ไมค์พิมพ์ด้วยเสียง (Web Speech API) ในหน้าคิดค้นสูตร ===== */
+let micRec=null,micId="";
+function micUi(on){document.querySelectorAll("[data-mic]").forEach(b=>{const a=on&&b.dataset.mic===micId;b.classList.toggle("on",a);b.setAttribute("aria-pressed",String(a));b.textContent=a?"⏹ หยุดฟัง":"🎤 พิมพ์ด้วยเสียง"})}
+function micStop(){if(micRec){try{micRec.stop()}catch(e){}}}
+function micToggle(id){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition,say=m=>{const st=$("micst");if(st)st.textContent=m};
+  if(!SR){say("เบราว์เซอร์นี้ไม่รองรับการพิมพ์ด้วยเสียง ลองกดไมค์บนแป้นพิมพ์ของเครื่องแทน");return}
+  if(micRec){micStop();return}
+  const ta=$(id);if(!ta)return;
+  const r=new SR();r.lang="th-TH";r.continuous=true;r.interimResults=true;micRec=r;micId=id;
+  let base=ta.value;const sep=id==="cfs"?"\n":" ";
+  r.onstart=()=>{micUi(true);say("กำลังฟัง… พูดได้เลย")};
+  r.onresult=e=>{
+    let fin="",itm="";
+    for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript.trim();if(e.results[i].isFinal)fin+=t;else itm+=t}
+    if(fin){const el=$(id);if(!el)return;
+      let v=(base?base+sep:"")+fin;
+      if(id==="cfs"&&v.split("\n").length>6){say("ครบ 6 ขั้นตอนแล้ว");micStop();v=v.split("\n").slice(0,6).join("\n")}
+      v=v.slice(0,+el.maxLength>0?+el.maxLength:v.length);el.value=v;base=v;
+      el.dispatchEvent(new Event("input",{bubbles:true}));say("ได้ยินว่า: "+fin)}
+    else if(itm)say("กำลังฟัง… "+itm)};
+  r.onerror=e=>{const m={"not-allowed":"ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน ไปที่การตั้งค่าของเบราว์เซอร์แล้วอนุญาต","service-not-allowed":"ยังไม่ได้อนุญาตให้ใช้ไมโครโฟน","no-speech":"ไม่ได้ยินเสียง ลองพูดอีกครั้ง","audio-capture":"ไม่พบไมโครโฟน","network":"ต้องต่ออินเทอร์เน็ตเพื่อแปลงเสียงเป็นข้อความ"}[e.error];if(m)say(m)};
+  r.onend=()=>{micRec=null;micUi(false)};
+  try{r.start()}catch(e){micRec=null;say("เริ่มฟังไม่สำเร็จ ลองกดอีกครั้ง")}
+}
+$("dbody").addEventListener("click",e=>{const b=e.target.closest("[data-mic]");if(b)micToggle(b.dataset.mic)});
+$("dlg").addEventListener("close",micStop);
 async function cPublish(){
   const f=CM.f,err=$("cferr"),btn=$("cfpub"),fail=m=>{err.textContent=m};
   const n=f.n.replace(/\s+/g," ").trim();
@@ -3314,6 +3351,11 @@ renderUser();
 /* toggle เมนูแนะนำ (พับ/ขยาย) */
 (()=>{const p=document.getElementById("recp"),t=document.getElementById("rectg");if(!p||!t)return;
 t.addEventListener("click",()=>{const shut=p.classList.toggle("shut");t.setAttribute("aria-expanded",String(!shut))});})();
+
+/* iOS/iPadOS Safari ไม่สนใจ user-scalable จึงดักท่าทางซูมเอง */
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+{let lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lt<320&&!e.target.closest("input,textarea,select"))e.preventDefault();lt=n},{passive:false})}
 </script>
 </body>
 </html>
