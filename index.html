@@ -859,6 +859,22 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .mic{display:inline-flex;align-items:center;gap:6px;margin:2px 0 6px;padding:5px 14px;border:1px solid rgba(58,58,74,.35);border-radius:999px;background:rgba(255,255,255,.7);font:inherit;font-size:.9rem;cursor:pointer}
 .mic.on{background:#ffe3e3;border-color:#d44;color:#a11;animation:micpulse 1.2s ease-in-out infinite}
 @keyframes micpulse{50%{box-shadow:0 0 0 5px rgba(221,68,68,.2)}}
+/* ปุ่มปิดตู้เย็นอยู่บนตู้เย็น */
+.fclose{position:absolute;top:10px;right:28px;z-index:4;padding:5px 14px;border:2.4px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 2px 0 rgba(58,58,74,.25)}
+.fclose:hover{background:var(--bg)}
+.fclose:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+.fclose[hidden]{display:none}
+.fdeco{top:10px;right:auto;left:14px;z-index:6}
+/* แถบสีและสติกเกอร์ ลอยบนตู้เย็น (แสดงเมื่อปิดประตู) */
+.fridge .decor{position:absolute;top:10px;left:12px;right:12px;z-index:7;margin:0;padding:0;max-height:calc(100% - 20px);overflow:auto;border-radius:18px}
+.fridge:has(.door.open) .decor{display:none}
+.fridge .decor summary{display:inline-block;padding:5px 14px;border:2.4px solid var(--ink);border-radius:999px;background:var(--paper);font-weight:700;font-size:.9rem;cursor:pointer;box-shadow:0 2px 0 rgba(58,58,74,.25);list-style:none}
+.fridge .decor summary::-webkit-details-marker{display:none}
+.fridge .decor[open]{padding:8px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);box-shadow:0 6px 22px rgba(40,50,60,.18)}
+.fridge .decor[open] summary{margin-bottom:6px}
+.fridge .decor .ctray,.fridge .decor .pal,.fridge .decor #pals{flex-wrap:wrap}
+.fridge .decor .tadd{display:flex;flex-wrap:wrap;gap:6px}
+.fridge .decor{right:46px}
 </style>
 </head>
 <body>
@@ -1056,6 +1072,11 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 <section class="fridge" aria-label="ตู้เย็น">
     <svg class="frame" aria-hidden="true"><g filter="url(#r)"><rect class="bg" x="1%" y="1%" width="98%" height="98%" rx="22"/><rect x="1%" y="1%" width="98%" height="98%" rx="22"/><rect x="95%" y="9%" width="1.8%" height="22%" rx="6"/></g></svg>
     <div id="shelves"></div>
+    <button type="button" id="fclose" class="fclose" aria-label="ปิดตู้เย็น">ปิดตู้เย็น ✕</button>
+    <details class="decor"><summary>สีและสติกเกอร์</summary>
+<div class="ctray"><span class="note">ถาดสีตู้เย็น</span><span id="sws"></span></div>
+<div id="pal" class="pal" hidden><span class="note">เลือกสติกเกอร์แล้วลากไปวางบนประตู คลิกที่สติกเกอร์เพื่อหมุนหรือขยาย</span><span id="pals"></span><span class="tadd"><input id="stxt" maxlength="30" placeholder="พิมพ์ข้อความ เช่น อย่าลืมซื้อไข่" aria-label="ข้อความสติกเกอร์"><button class="btn ghost" id="sadd">เพิ่มข้อความ</button></span><button class="btn ghost" id="sclr">ล้างสติกเกอร์</button></div>
+</details>
     <div id="door" class="door" aria-label="ประตูตู้เย็น">
       <svg class="frame" aria-hidden="true"><g filter="url(#r)"><rect class="bg" x="1%" y="1%" width="98%" height="98%" rx="22"/><rect x="1%" y="1%" width="98%" height="98%" rx="22"/><line x1="1%" y1="30%" x2="99%" y2="30%"/></g></svg>
       <div id="stkl" class="stkl"></div>
@@ -1125,11 +1146,8 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 <button class="zout" id="zout" aria-label="ซูมออกดูทั้งห้อง">ซูมออก</button>
 <div class="hud bottom" id="hudBot">
 <div class="fctl" id="fctl">
-<div class="fbar"><button class="btn" id="dr">ปิดตู้เย็น</button><span class="note" id="dh"></span></div>
-<details class="decor"><summary>ตกแต่งตู้เย็น (สีและสติกเกอร์)</summary>
-<div class="ctray"><span class="note">ถาดสีตู้เย็น</span><span id="sws"></span></div>
-<div id="pal" class="pal" hidden><span class="note">เลือกสติกเกอร์แล้วลากไปวางบนประตู คลิกที่สติกเกอร์เพื่อหมุนหรือขยาย</span><span id="pals"></span><span class="tadd"><input id="stxt" maxlength="30" placeholder="พิมพ์ข้อความ เช่น อย่าลืมซื้อไข่" aria-label="ข้อความสติกเกอร์"><button class="btn ghost" id="sadd">เพิ่มข้อความ</button></span><button class="btn ghost" id="sclr">ล้างสติกเกอร์</button></div>
-</details>
+<div class="fbar"><span class="note" id="dh"></span></div>
+
 </div>
 <nav class="steps" id="steps" aria-label="ขั้นตอนทำอาหาร">
   <button data-go="fridge" data-s="pick"><b>1</b>หยิบของ</button>
@@ -1782,10 +1800,10 @@ function setDoor(c){
   $("shelves").inert=c;
   $("pal").hidden=!c;
   if(!c&&selId){selId=null;drawStk()}
-  $("dr").textContent=c?"เปิดตู้เย็น":"ปิดตู้เย็น";
-  $("dh").textContent=c?"ลากสติกเกอร์ไปวางบนประตูได้เลย":"ปิดประตูเพื่อแต่งสติกเกอร์";
+  $("fclose").hidden=c;
+  $("dh").textContent=c?"ลากสติกเกอร์ไปวางบนประตูได้เลย (จับที่มือจับตู้เย็นเพื่อเปิด)":"กดปุ่ม “ปิดตู้เย็น” บนตู้เย็นเพื่อแต่งสติกเกอร์";
 }
-$("dr").onclick=()=>setDoor(!closed);
+$("fclose").onclick=()=>{setDoor(true);const d=document.querySelector(".decor");if(d)d.open=true};
 $("hdl").onclick=()=>setDoor(false);
 setDoor(false);
 
