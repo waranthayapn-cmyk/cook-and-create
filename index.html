@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Cook & Create </title>
+<title>Cook & Create - เกมทำอาหารไทยออนไลน์ ฝึกทำอาหาร ปรุงเมนูไทยบนเว็บ</title>
+<meta name="description" content="Cook & Create เกมจำลองการทำอาหารไทยบนเว็บ หยิบวัตถุดิบ หั่น ปรุง จัดจาน เสิร์ฟ ปลดล็อกวัตถุดิบและเมนูใหม่กว่า 60 เมนู เล่นฟรีบนคอมพิวเตอร์และแท็บเล็ต">
+<meta name="keywords" content="เกมทำอาหาร, เกมทำอาหารไทย, เกมทำอาหารออนไลน์, เกมครัว, เกมจำลองการทำอาหาร, สูตรอาหารไทย, Cook and Create, cooking game">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cook & Create - เกมทำอาหารไทยออนไลน์">
+<meta property="og:description" content="เล่นทำอาหารไทยบนเว็บ ปลดล็อกวัตถุดิบและเมนูใหม่ได้เรื่อยๆ">
+<meta property="og:locale" content="th_TH">
 <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#d9ecf8;--paper:#f3f9fe;--ink:#3a3a4a;--soft:#6f8499;--hl:#c6e0f2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -1280,7 +1287,7 @@ async function realSave() {
   };
   try {
     await setDoc(userDoc(), payload);   // เขียนทับทั้งเอกสาร (ไม่ merge) เพื่อให้รีเซ็ตลบข้อมูลเก่าจริง
-    writeLocalTs(ts);
+    writeLocalTs(ts);try{localStorage.setItem("cloudSavedAt",String(ts))}catch(e){}
   } catch (err) {
     console.error("Cloud save failed:", err);
     dirty = true;
@@ -1319,7 +1326,7 @@ async function loadCloudData() {
         window.saveStksLocally(true);
         if (window.drawStk) window.drawStk();
         if (data.fridgeColor !== undefined) window.setColor(window.safeColor(data.fridgeColor || ""), true);
-        writeLocalTs(cloudTs);
+        writeLocalTs(cloudTs);try{localStorage.setItem("cloudSavedAt",String(cloudTs))}catch(e){}
         window.renderStock();
         window.renderUser();
       } finally {
@@ -1935,7 +1942,7 @@ const coinIc='<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><use href="
 let G={coins:50,stock:{},last:"",log:[],cooked:{}},fresh=true,tab="shop",hlIds=[],rstArm=false,cooking=false;
 window.G = G;
 
-window.saveGLocally = (silent)=>{try{localStorage.setItem("fridgeSave",JSON.stringify(window.G))}catch(e){}if(!silent)touchLocal()};
+window.saveGLocally = (silent)=>{try{localStorage.setItem("fridgeSave",JSON.stringify(window.G));localStorage.setItem("gameSavedAt",String(Date.now()))}catch(e){}if(!silent)touchLocal()};
 function saveG(){
   window.saveGLocally();
   if(window.saveCloudData) window.saveCloudData();
@@ -2394,6 +2401,12 @@ function renderUser(){
 window.renderUser=renderUser;
 
 let delArm=false;
+const fmtTs=t=>t>0?new Date(t).toLocaleString("th-TH",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})+" น.":"";
+function saveInfoHtml(){
+  let loc=0,cl=0;try{loc=Number(localStorage.getItem("gameSavedAt")||0);cl=Number(localStorage.getItem("cloudSavedAt")||0)}catch(e){}
+  const last=Math.max(loc,cl);
+  return`<p class="note" id="svinfo"><b>บันทึกล่าสุด:</b> ${last?fmtTs(last):"ยังไม่มีการบันทึก"}<br>บนคลาวด์: ${cl?fmtTs(cl):"ยังไม่ได้บันทึกขึ้นคลาวด์ (เข้าสู่ระบบเพื่อเก็บข้อมูลบนคลาวด์)"}</p>`;
+}
 function profHtml(){
   delArm=false;
   const p=prof(),c=window.G.coins,src=esc(avSrc()),au=window.authInfo||{},uidLine=au.google&&au.uid?`<p class="note">รหัสผู้ใช้ (UID) ของคุณ: <span class="uid">${esc(au.uid)}</span></p>`:"";
@@ -2401,7 +2414,7 @@ function profHtml(){
     const own=p.frames.includes(id),on=p.frame===id;
     return`<div class="frow"><span class="avwrap fr-${id}" style="--s:48px"><img class="user-avatar" src="${src}" alt=""></span><span class="fn">${n}<small>${own?"เป็นเจ้าของแล้ว":pr+" เหรียญ"}</small></span>${own?`<button class="btn mini${on?" ghost":""}" data-feq="${id}">${on?"ถอดกรอบ":"ใช้กรอบนี้"}</button>`:`<button class="btn mini" data-fbuy="${id}"${c<pr?" disabled":""}>ซื้อ ${pr}</button>`}</div>`;
   }).join("");
-  return`<div class="pf"><span class="avwrap${p.frame?" fr-"+p.frame:""}" style="--s:76px"><img class="user-avatar" src="${src}" alt="รูปโปรไฟล์"></span><div class="pfc"><span class="note">แก้ชื่อได้ที่แถบด้านบน</span><div class="tadd"><label class="btn ghost" for="pimg">เปลี่ยนรูปโปรไฟล์<input type="file" id="pimg" class="vh" accept="image/*"></label><button class="btn ghost" id="pimgdel"${p.avatar?"":" disabled"}>ลบรูป</button></div></div></div><h3>กรอบรูป (ราคาเริ่มต้น 70 เหรียญ)</h3>${frs}<h3>ข้อมูลส่วนตัว</h3>${uidLine}<p class="note">เมื่อล็อกอิน Google เกมจะเก็บชื่อที่แสดง รูปโปรไฟล์ และความคืบหน้าเกมของคุณไว้บนคลาวด์ เพื่อใช้เซฟข้ามเครื่องเท่านั้น คุณลบข้อมูลทั้งหมดได้ด้วยปุ่มด้านล่าง</p><button class="btn ghost" id="deldata">ลบข้อมูลของฉัน</button>`;
+  return`<div class="pf"><span class="avwrap${p.frame?" fr-"+p.frame:""}" style="--s:76px"><img class="user-avatar" src="${src}" alt="รูปโปรไฟล์"></span><div class="pfc"><span class="note">แก้ชื่อได้ที่แถบด้านบน</span><div class="tadd"><label class="btn ghost" for="pimg">เปลี่ยนรูปโปรไฟล์<input type="file" id="pimg" class="vh" accept="image/*"></label><button class="btn ghost" id="pimgdel"${p.avatar?"":" disabled"}>ลบรูป</button></div></div></div><h3>กรอบรูป (ราคาเริ่มต้น 70 เหรียญ)</h3>${frs}<h3>ข้อมูลส่วนตัว</h3>${saveInfoHtml()}${uidLine}<p class="note">เมื่อล็อกอิน Google เกมจะเก็บชื่อที่แสดง รูปโปรไฟล์ และความคืบหน้าเกมของคุณไว้บนคลาวด์ เพื่อใช้เซฟข้ามเครื่องเท่านั้น คุณลบข้อมูลทั้งหมดได้ด้วยปุ่มด้านล่าง</p><button class="btn ghost" id="deldata">ลบข้อมูลของฉัน</button>`;
 }
 
 $("dbody").addEventListener("click",e=>{
